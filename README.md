@@ -82,4 +82,4 @@ AI coding assistants were used during development. The demo narration is human.
 Dev (@Prittstick22): Solana integration, integration lead · Sanaya (@Sanaya-De-Silva): API and storage · William (@WilliamParis1): finance engine and fixtures · Kimia (@KimiaJamshidi): frontend.
 
 ## Docs
-[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Judging](docs/JUDGING.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1)
+[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Judging](docs/JUDGING.md) · [Demo script](docs/DEMO.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1)
