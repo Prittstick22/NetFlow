@@ -1,6 +1,6 @@
 // The ONLY file that talks to the backend (docs/API.md v1).
 // Change to false when Sanaya's API is live.
-export const USE_MOCKS = true;
+export const USE_MOCKS = false;
 
 import fixture from "./fixtures/plan.json";
 
