@@ -1,0 +1,3 @@
+# Optional features
+After all MVP closed: n8n polls or receives verified settlement status and routes notifications/reconciliation; never signs or triggers unapproved payments. Use http://backend:8000 from n8n; backend reaches http://n8n:5678. Export sanitized workflows to workflows/.
+ElevenLabs voice agent uses read-only plan and metric tools, explaining gross/net amounts and confirmation state; never signs. Store API key and IDs in .env, server side only. Cloud tools cannot reach localhost without approved authenticated HTTPS exposure. Avoid tunnel if time limited. No live workflows/voice agents exist in scaffold. LLM optional; no AI needed for deterministic netting.

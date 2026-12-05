@@ -1,0 +1,4 @@
+# Timebox
+Pivot mid-event: first 15 minutes confirm brief, contracts, devnet funds and Docker; next 45 minutes build core finance, UI and API independently; next 30–45 minutes connect and test real settlement. Aim integrated MVP by 13:15 (earlier if possible); feature freeze 14:00, video by 14:30, submit by 15:00. Adjust to actual time remaining.
+Parallel MVP: Dev #2->3->4; Kimia #8->9->10; Sanaya #11->12->13; Will #14->15->16. #5 after all other MVP tickets verified. Features #6,#7,#17–19 only after gate. Cut optional features if late. Never sacrifice real devnet verification. If token transfer fails, show honest limitation and ask mentor; do not fake success.
+Demo: input 3-company cycle, display correct net positions and reduced gross volume, explicitly approve exact plan, execute on devnet, show confirmed explorer signatures and unchanged net balances. Verify submission requirements from official brief; record max two minutes if applicable.

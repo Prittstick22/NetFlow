@@ -1,0 +1,9 @@
+# API v1 (proposed; Sanya owns)
+Browser calls /api via Vite proxy; backend routes omit /api. All monetary quantities integer cents; reject floats and mixed currencies. JSON errors FastAPI detail. No real funds.
+GET /health -> {"status":"ok"}
+POST /plans -> 201 plan; input {"participants":[{"id":"A","name":"Company A"},{"id":"B","name":"Company B"}],"invoices":[{"invoice_id":"i1","debtor_id":"A","creditor_id":"B","amount_minor":100}],"currency":"USD"}.
+GET /plans/{id} -> plan. Plan {"id":"p1","status":"proposed","currency":"USD","participants":[],"invoices":[],"balances":[{"participant_id":"A","amount_minor":-100}],"transfers":[{"id":"t1","debtor_id":"A","creditor_id":"B","amount_minor":100,"status":"pending","signature":null}],"metrics":{"gross_minor":100,"net_minor":100,"avoided_minor":0,"reduction_pct":0,"gross_count":1,"net_count":1}}.
+POST /plans/{id}/approve input {"consenting_participant_ids":["A","B"],"confirm":true} -> plan. Demo-only explicit consent with controlled local wallets, not production identity verification. All involved participants must consent to immutable plan; edits create new plan.
+POST /plans/{id}/settle -> plan; require approved plan and Idempotency-Key header. Do not resend ambiguous broadcasts; persist signature, reconcile status on devnet before further execution.
+Status proposed/approved/settling/confirmed/partial/failed; transfers pending/submitted/confirmed/failed/unknown. Only mark confirmed from chain confirmation. HTTP 409 for invalid transitions; 422 validation. Keep secrets out of response. Solana wallet mapping server-side local config; verified public keys only. Adapter converts cents to token base units exactly according to configured mint decimals. All plan balances and transfers validated independently before execution.
+CSV import UI can parse invoice_id,debtor_id,creditor_id,amount_minor to POST /plans JSON; backend validates all. Agree changes on #1.

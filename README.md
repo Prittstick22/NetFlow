@@ -1,2 +1,11 @@
 # NetFlow
-Multilateral invoice netting and Solana devnet settlement. Hackathon project; see upcoming project documentation.
+The fastest payment is the one you no longer need to make.
+Solana — Money That Moves. Multilateral invoice netting for consenting businesses, followed by actual authorized devnet token settlement. No real money. Detailed official Solana requirements must be checked by owner of #2.
+## Quick start
+See [setup](docs/SETUP.md). Copy .env.example to .env and run docker compose up --build. Add --profile automation for n8n (before up). Frontend http://localhost:5173; API http://localhost:8000/docs; n8n http://localhost:5678.
+## Docs
+[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1).
+## Work order
+MVP issues #2–5 and #8–16; #5 is the final gate. Features #6–7 and #17–19 only after all MVP tickets close. Submission is mandatory regardless of features.
+## Disclosure
+NetFlow repository created during the event after pivoting from AgentVault. Pre-event work included concept brainstorming and generic infrastructure in AgentVault. This repository uses similar generic infrastructure; disclose any actual reused code and pre-event work accurately. No settlement or netting application implementation is present in the initial scaffold. Do not claim successful settlement until confirmed.

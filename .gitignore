@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.sqlite*
+*.db
+/secrets/*
+!/secrets/README.md
+/data/*
+!/data/README.md

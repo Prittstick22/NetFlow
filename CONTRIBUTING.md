@@ -1,0 +1,2 @@
+# Team workflow
+Branch from develop; feat/frontend, feat/backend, feat/finance, feat/integrations. Small PRs into develop, then tested develop into main. Do not force push. Read AGENTS.md and coordinate API changes on #1. Close issues only after acceptance criteria are met. All MVP first. No credentials or real financial data in Git.
