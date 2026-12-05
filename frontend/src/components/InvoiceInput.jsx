@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { centsToPlain, dollarsToCents } from "../lib/money";
+import { centsToPlain, dollarsToCents, formatSol } from "../lib/money";
 
 const DEMO_ROWS = [
   { invoice_id: "INV-001", debtor_id: "A", creditor_id: "B", amount: "10000.00" },
@@ -41,7 +41,7 @@ function parseCsv(text) {
   });
 }
 
-export default function InvoiceInput({ onRun, busy }) {
+export default function InvoiceInput({ onRun, busy, rateBox, usdPerSol }) {
   const [rows, setRows] = useState(DEMO_ROWS);
   const [errors, setErrors] = useState([]);
 
@@ -85,11 +85,12 @@ export default function InvoiceInput({ onRun, busy }) {
           <input type="file" accept=".csv" onChange={handleFile} hidden />
         </label>
       </div>
-      <p className="muted small">Synthetic demo invoices. Amounts in USD. Edit, add or upload a CSV.</p>
+            <p className="muted small">Synthetic demo invoices. Amounts in USD. Edit, add or upload a CSV.</p>
+      {rateBox}
 
       <table>
         <thead>
-          <tr><th>Invoice ID</th><th>Debtor (pays)</th><th>Creditor (is owed)</th><th>Amount (USD)</th><th></th></tr>
+                  <tr><th>Invoice ID</th><th>Debtor (pays)</th><th>Creditor (is owed)</th><th>Amount (USD)</th><th>≈ SOL</th><th></th></tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
@@ -104,6 +105,7 @@ export default function InvoiceInput({ onRun, busy }) {
                   onChange={(e) => update(i, "amount", e.target.value)}
                 />
               </td>
+                <td className="sol">{formatSol(dollarsToCents(r.amount), usdPerSol)}</td>
               <td>
                 <button className="btn btn-small" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label="Remove row">✕</button>
               </td>

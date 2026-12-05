@@ -35,7 +35,7 @@ function toEdges(items, idKey, colour, animated, currency) {
   }));
 }
 
-export default function NetworkGraph({ plan }) {
+export default function NetworkGraph({ plan, usdPerSol }) {
   const [view, setView] = useState("before");
   const nodes = useMemo(() => layout(plan.participants), [plan.participants]);
   const edges = useMemo(
@@ -57,7 +57,7 @@ export default function NetworkGraph({ plan }) {
         </div>
       </div>
 
-      <MetricsBar metrics={plan.metrics} currency={plan.currency} />
+      <MetricsBar metrics={plan.metrics} currency={plan.currency} usdPerSol={usdPerSol} />
 
       <div className="graph" style={{ marginTop: 12 }}>
         <ReactFlow key={view} nodes={nodes} edges={edges} fitView nodesConnectable={false} proOptions={{ hideAttribution: true }}>
