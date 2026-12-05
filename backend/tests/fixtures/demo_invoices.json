@@ -30,5 +30,20 @@
       ],
       "settlement_note": "Synthetic planning fixture only; verify the authorized devnet mint denomination and balances before execution."
     }
+  },
+  "invalid_cases": {
+    "duplicate_invoice_id": {
+      "invoices": [
+        {"invoice_id": "duplicate-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 100},
+        {"invoice_id": "duplicate-1", "debtor_id": "B", "creditor_id": "C", "amount_minor": 50}
+      ],
+      "expected_error": "duplicate invoice_id"
+    },
+    "negative_amount": {
+      "invoices": [
+        {"invoice_id": "negative-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": -1}
+      ],
+      "expected_error": "amount_minor must be positive"
+    }
   }
 }

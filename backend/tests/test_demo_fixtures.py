@@ -37,16 +37,9 @@ def test_demo_fixtures_match_expected_results_and_conserve():
         assert result.metrics.net_count == expected["net_count"]
 
 
-@pytest.mark.parametrize(
-    "invoices",
-    [
-        [
-            {"invoice_id": "duplicate", "debtor_id": "A", "creditor_id": "B", "amount_minor": 100},
-            {"invoice_id": "duplicate", "debtor_id": "B", "creditor_id": "C", "amount_minor": 50},
-        ],
-        [{"invoice_id": "negative", "debtor_id": "A", "creditor_id": "B", "amount_minor": -1}],
-    ],
-)
-def test_invalid_demo_invoices_are_rejected(invoices):
-    with pytest.raises(ValueError):
-        calculate_netting(invoices)
+def test_invalid_demo_fixtures_are_rejected():
+    invoice_data = _load_fixture("demo_invoices.json")
+
+    for case in invoice_data["invalid_cases"].values():
+        with pytest.raises(ValueError, match=case["expected_error"]):
+            calculate_netting(case["invoices"])
