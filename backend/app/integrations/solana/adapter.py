@@ -36,7 +36,7 @@ from spl.token.models import TransferCheckedParams
 
 DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
 EXPLORER_TX_URL = "https://explorer.solana.com/tx/{signature}?cluster=devnet"
-MIN_FEE_PAYER_LAMPORTS = 10_000_000  # 0.01 SOL
+MIN_FEE_PAYER_LAMPORTS = 2_000_000  # 0.002 SOL, ~400 transfer fees
 CONFIRM_TIMEOUT_SECONDS = 45.0
 CONFIRM_POLL_SECONDS = 1.0
 

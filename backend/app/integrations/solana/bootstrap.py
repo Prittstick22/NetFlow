@@ -49,6 +49,7 @@ def keypair(out: Path, name: str) -> Keypair:
 
 
 async def send(client: AsyncClient, ixs, payer: Keypair, signers: list[Keypair]) -> str:
+    await asyncio.sleep(3)  # stay under public devnet RPC rate limits
     bh = (await client.get_latest_blockhash()).value
     tx = VersionedTransaction(Message.new_with_blockhash(ixs, payer.pubkey(), bh.blockhash), signers)
     sig = (await client.send_raw_transaction(bytes(tx), TxOpts(skip_confirmation=False))).value
@@ -66,7 +67,7 @@ async def main(out: Path) -> None:
 
         bal = (await client.get_balance(payer.pubkey())).value
         print(f"fee payer {payer.pubkey()} balance {bal / 1e9} SOL")
-        if bal < 200_000_000:
+        if bal < 15_000_000:  # ~0.01 SOL covers mint + 4 token accounts
             try:
                 sig = (await client.request_airdrop(payer.pubkey(), 1_000_000_000)).value
                 await client.confirm_transaction(sig)
