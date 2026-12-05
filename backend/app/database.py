@@ -3,6 +3,77 @@ import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 
+# Immutable plan + consent + transfer journal (docs/ARCHITECTURE.md).
+# A plan's invoices, participants, balances and transfer amounts never change
+# after creation; edits create a new plan. Only status columns, approvals and
+# transfer signatures move forward.
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS plans (
+    id          TEXT PRIMARY KEY,
+    status      TEXT NOT NULL DEFAULT 'proposed'
+                CHECK (status IN ('proposed','approved','settling','confirmed','partial','failed')),
+    currency    TEXT NOT NULL CHECK (currency = 'USD'),
+    payload     TEXT NOT NULL,   -- JSON: participants, balances, metrics
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE TABLE IF NOT EXISTS invoices (
+    plan_id       TEXT NOT NULL REFERENCES plans(id),
+    position      INTEGER NOT NULL,
+    invoice_id    TEXT NOT NULL,
+    debtor_id     TEXT NOT NULL,
+    creditor_id   TEXT NOT NULL,
+    amount_minor  INTEGER NOT NULL CHECK (amount_minor > 0),
+    PRIMARY KEY (plan_id, invoice_id),
+    CHECK (debtor_id <> creditor_id)
+);
+
+CREATE TABLE IF NOT EXISTS transfers (
+    plan_id       TEXT NOT NULL REFERENCES plans(id),
+    id            TEXT NOT NULL,
+    position      INTEGER NOT NULL,
+    debtor_id     TEXT NOT NULL,
+    creditor_id   TEXT NOT NULL,
+    amount_minor  INTEGER NOT NULL CHECK (amount_minor > 0),
+    status        TEXT NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending','submitted','confirmed','failed','unknown')),
+    signature     TEXT,
+    PRIMARY KEY (plan_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+    plan_id         TEXT NOT NULL REFERENCES plans(id),
+    participant_id  TEXT NOT NULL,
+    approved_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    PRIMARY KEY (plan_id, participant_id)
+);
+
+CREATE TRIGGER IF NOT EXISTS plans_payload_immutable
+BEFORE UPDATE OF id, currency, payload, created_at ON plans
+BEGIN SELECT RAISE(ABORT, 'plan contents are immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS plans_no_delete
+BEFORE DELETE ON plans
+BEGIN SELECT RAISE(ABORT, 'plans cannot be deleted'); END;
+
+CREATE TRIGGER IF NOT EXISTS invoices_immutable
+BEFORE UPDATE ON invoices
+BEGIN SELECT RAISE(ABORT, 'invoices are immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS invoices_no_delete
+BEFORE DELETE ON invoices
+BEGIN SELECT RAISE(ABORT, 'invoices cannot be deleted'); END;
+
+CREATE TRIGGER IF NOT EXISTS transfers_amounts_immutable
+BEFORE UPDATE OF plan_id, id, position, debtor_id, creditor_id, amount_minor ON transfers
+BEGIN SELECT RAISE(ABORT, 'transfer amounts and parties are immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS transfers_no_delete
+BEFORE DELETE ON transfers
+BEGIN SELECT RAISE(ABORT, 'transfers cannot be deleted'); END;
+"""
+
+
 @contextmanager
 def connection():
     path = Path(os.getenv("DATABASE_PATH", "/storage/netflow.sqlite3"))
@@ -19,3 +90,4 @@ def connection():
 def initialise():
     with connection() as db:
         db.execute("PRAGMA journal_mode=WAL").fetchone()
+        db.executescript(SCHEMA)
