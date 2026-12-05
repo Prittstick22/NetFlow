@@ -1,3 +1,5 @@
+# Judges: [Run the working NetFlow demo](docs/JUDGES.md)
+
 # NetFlow
 **The fastest payment is the one you no longer need to make.**
 
