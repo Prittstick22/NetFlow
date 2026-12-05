@@ -1,11 +1,87 @@
+# Judges: [Run the working NetFlow demo](docs/JUDGES.md)
+
 # NetFlow
-The fastest payment is the one you no longer need to make.
-Solana — Money That Moves. Multilateral invoice netting for consenting businesses, followed by actual authorized devnet token settlement. No real money. Detailed official Solana requirements must be checked by owner of #2.
-## Quick start
-See [setup](docs/SETUP.md). Copy .env.example to .env and run docker compose up --build. Add --profile automation for n8n (before up). Frontend http://localhost:5173; API http://localhost:8000/docs; n8n http://localhost:5678.
+**The fastest payment is the one you no longer need to make.**
+
+Solana — Money That Moves (Superteam UK × Alfrd Hackathon). NetFlow takes the invoices a group of consenting businesses owe each other, calculates the equivalent **net** obligations, asks every participant to approve that exact plan, and then settles the remaining transfers as **real SPL token transfers on Solana devnet**, with signatures anyone can check in Solana Explorer.
+
+> Devnet only. No real money. The settlement token is a demo token we created ("NetFlow Demo USD", no monetary value).
+
+## The problem
+A treasury manager in a group of businesses with recurring reciprocal invoices pays every invoice gross, even though much of it cancels out. Example (synthetic): A owes B $10,000, B owes C $8,000, C owes A $7,000. Gross: **$25,000 in 3 payments**. Net: A pays B $2,000 and C $1,000, **$3,000 in 2 payments**, with an **88% reduction in settlement volume**. Every company ends with exactly the same net position.
+
+Multilateral netting is established finance, not a new invention. Here it is automated before payment and settled on-chain with verifiable receipts. "Volume avoided" is settlement volume, **not** profit or fees saved.
+
+## How it works
+```
+Invoices (JSON/CSV, integer USD cents)
+  → validation (#11) → deterministic netting engine (#14–16): balances, net transfers, conservation check
+  → immutable plan in SQLite (#12), content-hashed
+  → explicit consent from every involved participant, bound to that plan hash (#13)
+  → settle with Idempotency-Key: independent re-verification → Solana adapter (#3/#4):
+       devnet genesis check → mint/decimals checked on chain → keypair ↔ wallet check → balances
+       → simulate → signature saved BEFORE broadcast → send once → confirm
+  → confirmed / partial / failed / settling (unknown → reconcile by chain lookup, never re-sent)
+```
+- Money is integer cents end to end. Cents are converted to token base units exactly (`cents × 10^(decimals−2)`).
+- No AI is involved in any calculation, consent or signing.
+- Duplicate-payment protection: an atomic `approved → settling` state change, a stored Idempotency-Key, write-once signatures, and no automatic retry of an unknown broadcast.
+- Architecture diagrams: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). API: [docs/API.md](docs/API.md).
+
+## Devnet evidence (real, confirmed)
+| What | Link |
+|---|---|
+| Demo mint `AGg6Bdg3XFtoHwSmQEpjeFw2979bhLQypWDzvMwBYhE4` (6 decimals) created | [tx](https://explorer.solana.com/tx/2PAmP5wHZAKyo4hojVDmEZQt9562G7UxXShtVxKiLi9Xk7z8hfDKGKzarK35xj9DtuPmKiyq6GCiEd9M98jLTJdw?cluster=devnet) |
+| Smoke test A → B 1¢ | [tx](https://explorer.solana.com/tx/3AzTrHQMEu2VHpWMZUub4ufgZymKhrvgFv95w2p6SuapFBmfj5msHuaBtTMkdNS8rSdkoKgfkYcuAHVBjq3WtTFq?cluster=devnet) |
+| Netted plan via API ($25 gross → $3 net, 88%): A → B 200¢ | [tx](https://explorer.solana.com/tx/3m9SaMCcC3xtr5Mid2JdCZrFbdd9v2kD2TnK6pQ4T1YxgyNT6TUmLxky3os7iVFZsnZCQxHTzgiBQeZ7Q96HB4VS?cluster=devnet) |
+| Same plan: A → C 100¢ | [tx](https://explorer.solana.com/tx/2EiDtHSXE2Jg7k6EyUmRLzTZV67NQDd8NHCxNJ69azwmL1LWLT5YCFEJhmnduw5s2EhrXCpKnmEiDUTctH8s8SVP?cluster=devnet) |
+
+Both plan transfers were checked as `finalized` with no error via raw RPC, and the token balances moved by exactly the planned amounts. Repeating the settle request with the same Idempotency-Key returned the stored result without paying again. A new key was rejected with HTTP 409.
+
+The on-chain demo uses a 1:1000 scaled copy of the headline example ($25 → $3) because the test token supply is small. The $25,000 example is computed by the same engine and is shown as numbers only.
+
+## Run it
+Requires Git and Docker Desktop.
+```
+git clone https://github.com/Prittstick22/NetFlow.git && cd NetFlow
+cp .env.example .env            # Windows: Copy-Item .env.example .env
+docker compose up --build -d
+docker compose exec backend python -m pytest -q
+```
+Frontend http://localhost:5173 · API docs http://localhost:8000/docs.
+
+Netting, plans and approval work without any Solana setup. **Live settlement** also needs devnet wallets:
+1. Send about 0.02 devnet SOL to a fee-payer address created by the bootstrap script.
+2. Run `docker compose run --rm -v ./secrets:/secrets-rw backend python -m app.integrations.solana.bootstrap --out /secrets-rw`. It creates the demo wallets, the demo mint and token balances in the gitignored `secrets/` folder.
+3. Copy the printed `SOLANA_TOKEN_MINT` and `SOLANA_TOKEN_DECIMALS` into `.env`, then run `docker compose up -d --force-recreate backend`.
+
+Keys never leave `secrets/` (mounted read-only) and are never sent to the browser or any AI.
+
+## What was built today, reused, mocked
+**Built during the event (in this repository):** the finance engine, invoice validation, SQLite plan, consent and transfer journal, the plan/approve/settle/reconcile API, the Solana devnet adapter and bootstrap, the frontend, tests and docs.
+
+**Reused:** generic Docker/FastAPI/Vite project scaffolding similar to the team's pre-event AgentVault infrastructure. Pre-event work was concept brainstorming plus that generic infrastructure. No code from any earlier finance project was reused. Open-source libraries:
+
+| Library | Licence |
+|---|---|
+| FastAPI 0.115, Pydantic 2, pytest 8 | MIT |
+| Uvicorn 0.34, HTTPX 0.28 | BSD-3-Clause |
+| solana-py 0.42 | MIT |
+| solders 0.29 | see project repository (licence not declared in package metadata) |
+| React 19, Vite 6, @vitejs/plugin-react | MIT |
+
+AI coding assistants were used during development. The demo narration is human.
+
+**Mocked / simplified:**
+- Settlement uses a team-created demo SPL token on devnet, not a real stablecoin.
+- Participants are 4 demo companies whose devnet keypairs are held by the local server. Consent is an explicit demo approval step, not production identity verification or custody.
+- Multi-transfer settlement is sequential, not atomic. A mid-plan failure is reported as `partial`.
+- The unknown/expired-broadcast reconciliation path is covered by automated tests but was not induced live on devnet.
+
+**Not implemented:** n8n reconciliation workflow (#6), ElevenLabs voice assistant (#7), multi-currency (#24), production authentication, mainnet.
+
+## Team
+Dev (@Prittstick22): Solana integration, integration lead · Sanaya (@Sanaya-De-Silva): API and storage · William (@WilliamParis1): finance engine and fixtures · Kimia (@KimiaJamshidi): frontend.
+
 ## Docs
-[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1).
-## Work order
-MVP issues #2–5 and #8–16; #5 is the final gate. Features #6–7 and #17–19 only after all MVP tickets close. Submission is mandatory regardless of features.
-## Disclosure
-NetFlow repository created during the event after pivoting from AgentVault. Pre-event work included concept brainstorming and generic infrastructure in AgentVault. This repository uses similar generic infrastructure; disclose any actual reused code and pre-event work accurately. No settlement or netting application implementation is present in the initial scaffold. Do not claim successful settlement until confirmed.
+[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Judging](docs/JUDGING.md) · [Demo script](docs/DEMO.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1)

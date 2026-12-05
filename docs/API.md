@@ -1,6 +1,7 @@
 # API v1 (proposed; Sanya owns)
 Browser calls /api via Vite proxy; backend routes omit /api. All monetary quantities integer cents; reject floats and mixed currencies. JSON errors FastAPI detail. No real funds.
 GET /health -> {"status":"ok"}
+POST /plans/preview -> deterministic preview only. Input uses the same participants/invoices/currency shape as POST /plans and returns balances, pending preview transfers, and metrics. It does not persist a plan, collect consent, sign, or broadcast a transaction.
 POST /plans -> 201 plan; input {"participants":[{"id":"A","name":"Company A"},{"id":"B","name":"Company B"}],"invoices":[{"invoice_id":"i1","debtor_id":"A","creditor_id":"B","amount_minor":100}],"currency":"USD"}.
 GET /plans/{id} -> plan. Plan {"id":"p1","status":"proposed","currency":"USD","participants":[],"invoices":[],"balances":[{"participant_id":"A","amount_minor":-100}],"transfers":[{"id":"t1","debtor_id":"A","creditor_id":"B","amount_minor":100,"status":"pending","signature":null}],"metrics":{"gross_minor":100,"net_minor":100,"avoided_minor":0,"reduction_pct":0,"gross_count":1,"net_count":1}}.
 POST /plans/{id}/approve input {"consenting_participant_ids":["A","B"],"confirm":true} -> plan. Demo-only explicit consent with controlled local wallets, not production identity verification. All involved participants must consent to immutable plan; edits create new plan.

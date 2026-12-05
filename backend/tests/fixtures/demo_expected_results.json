@@ -1,0 +1,42 @@
+{
+  "three_company_cycle": {
+    "balances": {"A": -300000, "B": 200000, "C": 100000},
+    "transfers": [["A", "B", 200000], ["A", "C", 100000]],
+    "gross_minor": 2500000,
+    "net_minor": 300000,
+    "avoided_minor": 2200000,
+    "reduction_pct": 88,
+    "gross_count": 3,
+    "net_count": 2
+  },
+  "fully_offset_cycle": {
+    "balances": {"A": 0, "B": 0, "C": 0},
+    "transfers": [],
+    "gross_minor": 30000,
+    "net_minor": 0,
+    "avoided_minor": 30000,
+    "reduction_pct": 100,
+    "gross_count": 3,
+    "net_count": 0
+  },
+  "chain_free_groups": {
+    "balances": {"A": -10000, "B": 10000, "C": -5000, "D": 5000},
+    "transfers": [["A", "B", 10000], ["C", "D", 5000]],
+    "gross_minor": 15000,
+    "net_minor": 15000,
+    "avoided_minor": 0,
+    "reduction_pct": 0,
+    "gross_count": 2,
+    "net_count": 2
+  },
+  "small_value_devnet_demo": {
+    "balances": {"A": -300, "B": 200, "C": 100},
+    "transfers": [["A", "B", 200], ["A", "C", 100]],
+    "gross_minor": 2500,
+    "net_minor": 300,
+    "avoided_minor": 2200,
+    "reduction_pct": 88,
+    "gross_count": 3,
+    "net_count": 2
+  }
+}
