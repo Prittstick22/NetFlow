@@ -52,3 +52,5 @@ td input { width:100%; }
 .react-flow__node { background:var(--card); color:var(--text); border:1px solid var(--sol-purple); border-radius:12px; padding:10px 14px; font-weight:600; }
 .react-flow__attribution { display:none; }
 @media (max-width:800px) { .stats { grid-template-columns:repeat(2,1fr); } }
+.rate { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:#0F0F18; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+.sol { color:var(--sol-blue); font-size:13px; white-space:nowrap; }
