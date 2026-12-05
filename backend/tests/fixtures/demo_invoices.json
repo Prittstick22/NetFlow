@@ -1,0 +1,49 @@
+{
+  "currency": "USD",
+  "amount_unit": "cents",
+  "cases": {
+    "three_company_cycle": {
+      "invoices": [
+        {"invoice_id": "cycle-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 1000000},
+        {"invoice_id": "cycle-2", "debtor_id": "B", "creditor_id": "C", "amount_minor": 800000},
+        {"invoice_id": "cycle-3", "debtor_id": "C", "creditor_id": "A", "amount_minor": 700000}
+      ]
+    },
+    "fully_offset_cycle": {
+      "invoices": [
+        {"invoice_id": "offset-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 10000},
+        {"invoice_id": "offset-2", "debtor_id": "B", "creditor_id": "C", "amount_minor": 10000},
+        {"invoice_id": "offset-3", "debtor_id": "C", "creditor_id": "A", "amount_minor": 10000}
+      ]
+    },
+    "chain_free_groups": {
+      "invoices": [
+        {"invoice_id": "groups-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 10000},
+        {"invoice_id": "groups-2", "debtor_id": "C", "creditor_id": "D", "amount_minor": 5000}
+      ]
+    },
+    "small_value_devnet_demo": {
+      "invoices": [
+        {"invoice_id": "devnet-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 1000},
+        {"invoice_id": "devnet-2", "debtor_id": "B", "creditor_id": "C", "amount_minor": 800},
+        {"invoice_id": "devnet-3", "debtor_id": "C", "creditor_id": "A", "amount_minor": 700}
+      ],
+      "settlement_note": "Synthetic planning fixture only; verify the authorized devnet mint denomination and balances before execution."
+    }
+  },
+  "invalid_cases": {
+    "duplicate_invoice_id": {
+      "invoices": [
+        {"invoice_id": "duplicate-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 100},
+        {"invoice_id": "duplicate-1", "debtor_id": "B", "creditor_id": "C", "amount_minor": 50}
+      ],
+      "expected_error": "duplicate invoice_id"
+    },
+    "negative_amount": {
+      "invoices": [
+        {"invoice_id": "negative-1", "debtor_id": "A", "creditor_id": "B", "amount_minor": -1}
+      ],
+      "expected_error": "amount_minor must be positive"
+    }
+  }
+}
