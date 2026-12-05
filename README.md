@@ -1,13 +1,60 @@
-# Judges: [Run the working NetFlow demo](docs/JUDGES.md)
-
 # NetFlow
 **The fastest payment is the one you no longer need to make.**
 
 Solana — Money That Moves (Superteam UK × Alfrd Hackathon). NetFlow takes the invoices a group of consenting businesses owe each other, calculates the equivalent **net** obligations, asks every participant to approve that exact plan, and then settles the remaining transfers as **real SPL token transfers on Solana devnet**, with signatures anyone can check in Solana Explorer.
 
-> **Scope:** demo-only freeze. One workflow (netting → consent → devnet settlement); see [docs/SCOPE_FREEZE.md](docs/SCOPE_FREEZE.md) and [docs/PLAN.md](docs/PLAN.md).
->
 > Devnet only. No real money. The settlement token is a demo token we created ("NetFlow Demo USD", no monetary value).
+
+## Judges: quick start (about 3 minutes, no API keys)
+**You need:** [Git](https://git-scm.com/downloads) and [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running). Nothing else: no Node, no Python, **no API keys, no wallet, no sign-ups**.
+
+**macOS / Linux**
+```sh
+git clone https://github.com/Prittstick22/NetFlow.git
+cd NetFlow
+cp .env.example .env
+docker compose up --build -d
+```
+**Windows (PowerShell)**
+```powershell
+git clone https://github.com/Prittstick22/NetFlow.git
+cd NetFlow
+Copy-Item .env.example .env
+docker compose up --build -d
+```
+The first build takes a few minutes. Then open **http://localhost:5173**:
+1. Click **Small devnet demo ($25)**, then **Calculate net settlement**. You'll see $25 gross → $3 net (88% less settlement volume), the before/after payment network and each company's net position.
+2. Try **Headline cycle ($25,000)** for the full-size numbers, or **Invalid input (duplicate ID)** to see input rejected.
+3. Tick every company's consent box and the review box, then **Approve plan**.
+4. **Settle on devnet** needs funded devnet wallets on *your* machine (optional, below). Without them it safely refuses with "nothing sent". To see real settlements, use the team's confirmed transactions under [Devnet evidence](#devnet-evidence-real-confirmed).
+
+Optional: `docker compose exec backend python -m pytest -q` runs the backend test suite. API docs are at http://localhost:8000/docs. Stop with `docker compose down`.
+
+### What keys and accounts are needed?
+| Item | Needed? | Notes |
+|---|---|---|
+| Gemini / OpenAI / any LLM key | **No** | No AI in the app |
+| ElevenLabs, n8n | **No** | Not implemented |
+| Solana RPC key (Helius etc.) | **No** | Uses the free public devnet RPC |
+| Wallet (Phantom etc.) | **No** | Demo wallets are generated locally |
+| Devnet SOL | Only for live settlement | About 0.02 free devnet SOL from https://faucet.solana.com |
+
+### Optional: live settlement on your own devnet wallets (about 5 more minutes)
+1. **Create local demo wallets.** Run this from the `NetFlow` folder (same command on Windows and macOS/Linux):
+   ```sh
+   docker compose run --rm -v ./secrets:/secrets-rw backend python -m app.integrations.solana.bootstrap --out /secrets-rw
+   ```
+   It prints `fee payer <ADDRESS> balance 0.0 SOL`. The public devnet faucet usually rate-limits automatic airdrops, so it then stops with *"airdrop failed … Fund <ADDRESS> … and re-run"*. That is expected.
+2. **Get free devnet SOL.** Open https://faucet.solana.com, choose **devnet**, paste that fee-payer address and request SOL. Never send real (mainnet) SOL.
+3. **Run the same command again.** It creates the demo token, funds companies A–D with 50 demo USD each, and ends by printing two lines:
+   ```
+   SOLANA_TOKEN_MINT=<your mint address>
+   SOLANA_TOKEN_DECIMALS=6
+   ```
+4. **Paste those two lines into `.env`,** replacing the empty `SOLANA_TOKEN_MINT=` and `SOLANA_TOKEN_DECIMALS=` lines. Then run `docker compose up -d --force-recreate backend`.
+5. Back at http://localhost:5173: Small devnet demo ($25) → Calculate → consent → Approve plan → **Settle on devnet**. Both transfers turn **confirmed** with Solana Explorer links. **Try to pay this plan again** is refused (409).
+
+Wallet keys stay in your local `secrets/` folder (gitignored, mounted read-only). They are never sent to the browser or anywhere else. More detail and troubleshooting: [docs/JUDGES.md](docs/JUDGES.md).
 
 ## The problem
 A treasury manager in a group of businesses with recurring reciprocal invoices pays every invoice gross, even though much of it cancels out. Example (synthetic): A owes B $10,000, B owes C $8,000, C owes A $7,000. Gross: **$25,000 in 3 payments**. Net: A pays B $2,000 and C $1,000, **$3,000 in 2 payments**, with an **88% reduction in settlement volume**. Every company ends with exactly the same net position.
@@ -42,23 +89,6 @@ Both plan transfers were checked as `finalized` with no error via raw RPC, and t
 
 The on-chain demo uses a 1:1000 scaled copy of the headline example ($25 → $3) because the test token supply is small. The $25,000 example is computed by the same engine and is shown as numbers only.
 
-## Run it
-Requires Git and Docker Desktop.
-```
-git clone https://github.com/Prittstick22/NetFlow.git && cd NetFlow
-cp .env.example .env            # Windows: Copy-Item .env.example .env
-docker compose up --build -d
-docker compose exec backend python -m pytest -q
-```
-Frontend http://localhost:5173 · API docs http://localhost:8000/docs.
-
-Netting, plans and approval work without any Solana setup. **Live settlement** also needs devnet wallets:
-1. Send about 0.02 devnet SOL to a fee-payer address created by the bootstrap script.
-2. Run `docker compose run --rm -v ./secrets:/secrets-rw backend python -m app.integrations.solana.bootstrap --out /secrets-rw`. It creates the demo wallets, the demo mint and token balances in the gitignored `secrets/` folder.
-3. Copy the printed `SOLANA_TOKEN_MINT` and `SOLANA_TOKEN_DECIMALS` into `.env`, then run `docker compose up -d --force-recreate backend`.
-
-Keys never leave `secrets/` (mounted read-only) and are never sent to the browser or any AI.
-
 ## What was built today, reused, mocked
 **Built during the event (in this repository):** the finance engine, invoice validation, SQLite plan, consent and transfer journal, the plan/approve/settle/reconcile API, the Solana devnet adapter and bootstrap, the frontend, tests and docs.
 
@@ -70,7 +100,7 @@ Keys never leave `secrets/` (mounted read-only) and are never sent to the browse
 | Uvicorn 0.34, HTTPX 0.28 | BSD-3-Clause |
 | solana-py 0.42 | MIT |
 | solders 0.29 | see project repository (licence not declared in package metadata) |
-| React 19, Vite 6, @vitejs/plugin-react | MIT |
+| React 19, Vite 6, @vitejs/plugin-react, @xyflow/react 13 (React Flow) | MIT |
 
 AI coding assistants were used during development. The demo narration is human.
 
@@ -86,4 +116,5 @@ AI coding assistants were used during development. The demo narration is human.
 Dev (@Prittstick22): Solana integration, integration lead · Sanaya (@Sanaya-De-Silva): API and storage · William (@WilliamParis1): finance engine and fixtures · Kimia (@KimiaJamshidi): frontend.
 
 ## Docs
-[Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Judging](docs/JUDGING.md) · [Demo script](docs/DEMO.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1)
+Scope: a demo-only freeze with one workflow (netting → consent → devnet settlement); see [docs/SCOPE_FREEZE.md](docs/SCOPE_FREEZE.md).
+[Judges guide](docs/JUDGES.md) · [Project](docs/PROJECT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Finance](docs/FINANCE.md) · [Solana](docs/SOLANA.md) · [Judging](docs/JUDGING.md) · [Demo script](docs/DEMO.md) · [Team](docs/TEAM.md) · [Plan](docs/PLAN.md) · [Setup](docs/SETUP.md) · [Integrations](docs/INTEGRATIONS.md) · [Agent rules](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Board](https://github.com/Prittstick22/NetFlow/issues/1)
