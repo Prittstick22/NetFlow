@@ -1,24 +1,22 @@
 import { useMemo, useRef, useState } from "react";
-import { approvePlan, explorerUrl, settlePlan } from "../lib/api";
+import { approvePlan, reconcilePlan, settlePlan } from "../lib/api";
 import { formatMoney } from "../lib/money";
 
 const PILL = { confirmed: "pill-confirmed", submitted: "pill-submitted", pending: "pill-pending", failed: "pill-failed", unknown: "pill-pending" };
 
 export default function SettlementPanel({ plan, onPlanUpdate }) {
   const names = Object.fromEntries(plan.participants.map((p) => [p.id, p.name ?? p.id]));
-  // Only businesses involved in a transfer need to consent.
   const involved = useMemo(
-    () => [...new Set(plan.transfers.flatMap((t) => [t.debtor_id, t.creditor_id]))].sort(),
-    [plan.transfers]
+    () => [...new Set(plan.invoices.flatMap((i) => [i.debtor_id, i.creditor_id]))].sort(),
+    [plan.invoices]
   );
   const [consent, setConsent] = useState({});
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  // One key per plan, reused on retry, so the backend can refuse to pay twice.
   const keys = useRef({});
 
-  const allConsented = involved.every((id) => consent[id]) && confirmed;
+  const allConsented = involved.length > 0 && involved.every((id) => consent[id]) && confirmed;
   const locked = plan.status !== "proposed";
 
   async function run(fn) {
@@ -33,11 +31,19 @@ export default function SettlementPanel({ plan, onPlanUpdate }) {
     }
   }
 
-  const handleApprove = () => run(() => approvePlan(plan.id, involved.filter((id) => consent[id])));
+  const handleApprove = () => run(() => approvePlan(
+    plan.id,
+    involved.filter((id) => consent[id]),
+    plan.content_hash
+  ));
+
   const handleSettle = () => {
     keys.current[plan.id] ??= crypto.randomUUID();
     run(() => settlePlan(plan.id, keys.current[plan.id]));
   };
+
+  const handleDuplicateAttempt = () => run(() => settlePlan(plan.id, crypto.randomUUID()));
+  const handleReconcile = () => run(() => reconcilePlan(plan.id));
 
   return (
     <section className="card">
@@ -56,12 +62,10 @@ export default function SettlementPanel({ plan, onPlanUpdate }) {
               <td>{formatMoney(t.amount_minor, plan.currency)}</td>
               <td><span className={`pill ${PILL[t.status] ?? "pill-neutral"}`}>{t.status}</span></td>
               <td>
-                {t.signature ? (
-                  <a href={explorerUrl(t.signature)} target="_blank" rel="noreferrer" className="mono">
-                    View on Solana Explorer ↗
-                  </a>
+                {t.status === "confirmed" && t.explorer_url ? (
+                  <a href={t.explorer_url} target="_blank" rel="noreferrer" className="mono">View confirmed transaction on Solana Explorer ↗</a>
                 ) : (
-                  <span className="muted small">No signature yet</span>
+                  <span className="muted small">No confirmed signature</span>
                 )}
               </td>
             </tr>
@@ -96,12 +100,24 @@ export default function SettlementPanel({ plan, onPlanUpdate }) {
           <button className="btn btn-primary" disabled={busy} onClick={handleSettle}>
             {busy ? "Submitting…" : plan.status === "approved" ? "Settle on devnet" : "Retry settlement"}
           </button>
-          {plan.status !== "approved" && <span className="muted small">Retry reuses the same request key, so a transfer can't be sent twice.</span>}
+          {plan.status !== "approved" && <span className="muted small">Retry reuses the same request key, so a transfer cannot be sent twice.</span>}
         </div>
       )}
 
-      {plan.status === "settling" && <div className="notice">Waiting for devnet confirmation… this updates automatically.</div>}
-      {plan.status === "confirmed" && <div className="notice" style={{ color: "var(--sol-green)", borderColor: "rgba(20,241,149,.3)" }}>All transfers confirmed on devnet.</div>}
+      {(plan.status === "settling" || plan.transfers.some((t) => t.status === "unknown")) && (
+        <div className="row" style={{ marginTop: 14 }}>
+          <div className="notice">Waiting for devnet confirmation or an unknown settlement result.</div>
+          <button className="btn" disabled={busy} onClick={handleReconcile}>{busy ? "Checking…" : "Reconcile"}</button>
+        </div>
+      )}
+
+      {plan.status === "confirmed" && (
+        <div className="row" style={{ marginTop: 14 }}>
+          <div className="notice" style={{ color: "var(--sol-green)", borderColor: "rgba(20,241,149,.3)" }}>All transfers confirmed on devnet.</div>
+          <button className="btn" disabled={busy} onClick={handleDuplicateAttempt}>Try to pay this plan again</button>
+        </div>
+      )}
+
       {plan.error && <div className="error">{plan.error}</div>}
       {error && <div className="error">{error}</div>}
     </section>

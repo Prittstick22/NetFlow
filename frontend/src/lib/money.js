@@ -21,11 +21,3 @@ export function formatMoney(cents, currency = "USD") {
   if (cents === null || cents === undefined) return "n/a";
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
 }
-
-
-// Indicative only: converts USD cents to SOL at the given rate, for display.
-export function formatSol(cents, usdPerSol) {
-  if (cents === null || cents === undefined || !(usdPerSol > 0)) return "n/a";
-  const sol = cents / 100 / usdPerSol;
-  return `≈ ${sol.toLocaleString("en-GB", { maximumFractionDigits: 4 })} SOL`;
-}

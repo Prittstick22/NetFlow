@@ -1,12 +1,33 @@
 import { useState } from "react";
-import { centsToPlain, dollarsToCents, formatSol } from "../lib/money";
+import { centsToPlain, dollarsToCents } from "../lib/money";
 
-const DEMO_ROWS = [
-  { invoice_id: "INV-001", debtor_id: "A", creditor_id: "B", amount: "10000.00" },
-  { invoice_id: "INV-002", debtor_id: "B", creditor_id: "C", amount: "8000.00" },
-  { invoice_id: "INV-003", debtor_id: "C", creditor_id: "A", amount: "7000.00" },
-];
-const DEMO_NAMES = { A: "Alpha Ltd", B: "Beta Ltd", C: "Gamma Ltd" };
+const EXAMPLES = {
+  devnet: {
+    label: "Small devnet demo ($25)",
+    rows: [
+      { invoice_id: "devnet-1", debtor_id: "A", creditor_id: "B", amount: "10.00" },
+      { invoice_id: "devnet-2", debtor_id: "B", creditor_id: "C", amount: "8.00" },
+      { invoice_id: "devnet-3", debtor_id: "C", creditor_id: "A", amount: "7.00" },
+    ],
+  },
+  headline: {
+    label: "Headline cycle ($25,000)",
+    rows: [
+      { invoice_id: "cycle-1", debtor_id: "A", creditor_id: "B", amount: "10000.00" },
+      { invoice_id: "cycle-2", debtor_id: "B", creditor_id: "C", amount: "8000.00" },
+      { invoice_id: "cycle-3", debtor_id: "C", creditor_id: "A", amount: "7000.00" },
+    ],
+  },
+  invalid: {
+    label: "Invalid input (duplicate ID)",
+    rows: [
+      { invoice_id: "dup-1", debtor_id: "A", creditor_id: "B", amount: "10.00" },
+      { invoice_id: "dup-1", debtor_id: "B", creditor_id: "C", amount: "8.00" },
+    ],
+  },
+};
+
+const DEMO_NAMES = { A: "Company A", B: "Company B", C: "Company C", D: "Company D" };
 const empty = () => ({ invoice_id: "", debtor_id: "", creditor_id: "", amount: "" });
 
 // Checks each row. Returns a list of human-readable problems (empty list = valid).
@@ -17,7 +38,6 @@ function validate(rows) {
   rows.forEach((r, i) => {
     const n = `Row ${i + 1}`;
     if (!r.invoice_id.trim()) errors.push(`${n}: invoice ID is required.`);
-    else if (seen.has(r.invoice_id.trim())) errors.push(`${n}: duplicate invoice ID "${r.invoice_id}".`);
     seen.add(r.invoice_id.trim());
     if (!r.debtor_id.trim() || !r.creditor_id.trim()) errors.push(`${n}: debtor and creditor are required.`);
     else if (r.debtor_id.trim() === r.creditor_id.trim()) errors.push(`${n}: a business cannot owe itself.`);
@@ -41,8 +61,8 @@ function parseCsv(text) {
   });
 }
 
-export default function InvoiceInput({ onRun, busy, rateBox, usdPerSol }) {
-  const [rows, setRows] = useState(DEMO_ROWS);
+export default function InvoiceInput({ onRun, busy }) {
+  const [rows, setRows] = useState(EXAMPLES.devnet.rows);
   const [errors, setErrors] = useState([]);
 
   const update = (i, field, value) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [field]: value } : r)));
@@ -57,6 +77,11 @@ export default function InvoiceInput({ onRun, busy, rateBox, usdPerSol }) {
     } catch (err) {
       setErrors([err.message]);
     }
+  }
+
+  function loadExample(example) {
+    setRows(EXAMPLES[example].rows.map((row) => ({ ...row })));
+    setErrors([]);
   }
 
   function handleRun() {
@@ -80,49 +105,38 @@ export default function InvoiceInput({ onRun, busy, rateBox, usdPerSol }) {
     <section className="card">
       <div className="row spread">
         <h2>1. Outstanding invoices</h2>
-        <label className="btn btn-small">
-          Upload CSV
-          <input type="file" accept=".csv" onChange={handleFile} hidden />
-        </label>
+        <div className="row">
+          {Object.entries(EXAMPLES).map(([key, example]) => (
+            <button key={key} className="btn btn-small" onClick={() => loadExample(key)} disabled={busy}>{example.label}</button>
+          ))}
+          <label className="btn btn-small">
+            Upload CSV
+            <input type="file" accept=".csv" onChange={handleFile} hidden />
+          </label>
+        </div>
       </div>
-            <p className="muted small">Synthetic demo invoices. Amounts in USD. Edit, add or upload a CSV.</p>
-      {rateBox}
+      <p className="muted small">Synthetic demo invoices. Amounts in USD integer cents. Edit, add or upload a CSV.</p>
 
       <table>
-        <thead>
-                  <tr><th>Invoice ID</th><th>Debtor (pays)</th><th>Creditor (is owed)</th><th>Amount (USD)</th><th>≈ SOL</th><th></th></tr>
-        </thead>
+        <thead><tr><th>Invoice ID</th><th>Debtor (pays)</th><th>Creditor (is owed)</th><th>Amount (USD)</th><th></th></tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i}>
               <td><input value={r.invoice_id} onChange={(e) => update(i, "invoice_id", e.target.value)} /></td>
               <td><input value={r.debtor_id} onChange={(e) => update(i, "debtor_id", e.target.value)} /></td>
               <td><input value={r.creditor_id} onChange={(e) => update(i, "creditor_id", e.target.value)} /></td>
-              <td>
-                <input
-                  value={r.amount}
-                  className={r.amount && dollarsToCents(r.amount) === null ? "invalid" : ""}
-                  onChange={(e) => update(i, "amount", e.target.value)}
-                />
-              </td>
-                <td className="sol">{formatSol(dollarsToCents(r.amount), usdPerSol)}</td>
-              <td>
-                <button className="btn btn-small" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label="Remove row">✕</button>
-              </td>
+              <td><input value={r.amount} className={r.amount && dollarsToCents(r.amount) === null ? "invalid" : ""} onChange={(e) => update(i, "amount", e.target.value)} /></td>
+              <td><button className="btn btn-small" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} aria-label="Remove row">✕</button></td>
             </tr>
           ))}
         </tbody>
       </table>
 
-      {errors.length > 0 && (
-        <div className="error">Please fix:<ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>
-      )}
+      {errors.length > 0 && <div className="error">Please fix:<ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
 
       <div className="row" style={{ marginTop: 12 }}>
         <button className="btn" onClick={() => setRows((rs) => [...rs, empty()])} disabled={busy}>+ Add invoice</button>
-        <button className="btn btn-primary" onClick={handleRun} disabled={busy}>
-          {busy ? "Calculating…" : "Calculate net settlement"}
-        </button>
+        <button className="btn btn-primary" onClick={handleRun} disabled={busy}>{busy ? "Calculating…" : "Calculate net settlement"}</button>
       </div>
     </section>
   );
