@@ -3,6 +3,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
+from app.api.plans import router as plans_router
 from app.database import connection, initialise
 from app.finance import Invoice, calculate_netting
 
@@ -12,6 +13,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="NetFlow", lifespan=lifespan)
+app.include_router(plans_router)
 
 
 class ParticipantInput(BaseModel):
