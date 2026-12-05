@@ -1,0 +1,33 @@
+{
+  "_note": "SYNTHETIC MOCK DATA for UI development only. Not a real plan or on-chain result.",
+  "id": "mock-p1",
+  "status": "proposed",
+  "currency": "USD",
+  "participants": [
+    { "id": "A", "name": "Alpha Ltd" },
+    { "id": "B", "name": "Beta Ltd" },
+    { "id": "C", "name": "Gamma Ltd" }
+  ],
+  "invoices": [
+    { "invoice_id": "INV-001", "debtor_id": "A", "creditor_id": "B", "amount_minor": 1000000 },
+    { "invoice_id": "INV-002", "debtor_id": "B", "creditor_id": "C", "amount_minor": 800000 },
+    { "invoice_id": "INV-003", "debtor_id": "C", "creditor_id": "A", "amount_minor": 700000 }
+  ],
+  "balances": [
+    { "participant_id": "A", "amount_minor": -300000 },
+    { "participant_id": "B", "amount_minor": 200000 },
+    { "participant_id": "C", "amount_minor": 100000 }
+  ],
+  "transfers": [
+    { "id": "t1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 200000, "status": "pending", "signature": null },
+    { "id": "t2", "debtor_id": "A", "creditor_id": "C", "amount_minor": 100000, "status": "pending", "signature": null }
+  ],
+  "metrics": {
+    "gross_minor": 2500000,
+    "net_minor": 300000,
+    "avoided_minor": 2200000,
+    "reduction_pct": 88,
+    "gross_count": 3,
+    "net_count": 2
+  }
+}

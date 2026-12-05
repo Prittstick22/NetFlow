@@ -1,0 +1,1 @@
+// SOL/USD exchange-rate UI is out of scope.

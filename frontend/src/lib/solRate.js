@@ -1,0 +1,1 @@
+// SOL/USD exchange-rate functionality is out of scope.
