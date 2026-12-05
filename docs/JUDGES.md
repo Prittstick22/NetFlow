@@ -1,8 +1,8 @@
 # Judges: run the NetFlow demo
 ## 1. Start the project
-Install Git and Docker Desktop (Compose v2). Use the working demo branch until merged to main:
+Install Git and Docker Desktop (Compose v2).
 ```sh
-git clone -b feat/integrations https://github.com/Prittstick22/NetFlow.git
+git clone https://github.com/Prittstick22/NetFlow.git
 cd NetFlow
 cp .env.example .env
 docker compose up --build -d

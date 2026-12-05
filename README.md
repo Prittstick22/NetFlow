@@ -5,6 +5,8 @@
 
 Solana — Money That Moves (Superteam UK × Alfrd Hackathon). NetFlow takes the invoices a group of consenting businesses owe each other, calculates the equivalent **net** obligations, asks every participant to approve that exact plan, and then settles the remaining transfers as **real SPL token transfers on Solana devnet**, with signatures anyone can check in Solana Explorer.
 
+> **Scope:** demo-only freeze. One workflow (netting → consent → devnet settlement); see [docs/SCOPE_FREEZE.md](docs/SCOPE_FREEZE.md) and [docs/PLAN.md](docs/PLAN.md).
+>
 > Devnet only. No real money. The settlement token is a demo token we created ("NetFlow Demo USD", no monetary value).
 
 ## The problem
