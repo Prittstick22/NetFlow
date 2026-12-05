@@ -39,8 +39,8 @@ def test_create_and_get_plan_matches_shared_fixture(client):
         {"participant_id": "C", "amount_minor": 100000},
     ]
     assert plan["transfers"] == [
-        {"id": "t1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 200000, "status": "pending", "signature": None},
-        {"id": "t2", "debtor_id": "A", "creditor_id": "C", "amount_minor": 100000, "status": "pending", "signature": None},
+        {"id": "t1", "debtor_id": "A", "creditor_id": "B", "amount_minor": 200000, "status": "pending", "signature": None, "error": None, "explorer_url": None},
+        {"id": "t2", "debtor_id": "A", "creditor_id": "C", "amount_minor": 100000, "status": "pending", "signature": None, "error": None, "explorer_url": None},
     ]
     assert plan["metrics"] == {
         "gross_minor": 2500000, "net_minor": 300000, "avoided_minor": 2200000,

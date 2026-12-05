@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS plans (
                 CHECK (status IN ('proposed','approved','settling','confirmed','partial','failed')),
     currency    TEXT NOT NULL CHECK (currency = 'USD'),
     payload     TEXT NOT NULL,   -- JSON: participants, balances, metrics
+    content_hash TEXT,           -- sha256 of the exact plan contents consent is bound to
+    error       TEXT,
     created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
@@ -38,18 +40,27 @@ CREATE TABLE IF NOT EXISTS transfers (
     status        TEXT NOT NULL DEFAULT 'pending'
                   CHECK (status IN ('pending','submitted','confirmed','failed','unknown')),
     signature     TEXT,
+    last_valid_block_height INTEGER,
+    error         TEXT,
     PRIMARY KEY (plan_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS approvals (
     plan_id         TEXT NOT NULL REFERENCES plans(id),
     participant_id  TEXT NOT NULL,
+    plan_hash       TEXT,
     approved_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     PRIMARY KEY (plan_id, participant_id)
 );
 
+CREATE TABLE IF NOT EXISTS settle_requests (
+    idempotency_key TEXT PRIMARY KEY,
+    plan_id         TEXT NOT NULL REFERENCES plans(id),
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
 CREATE TRIGGER IF NOT EXISTS plans_payload_immutable
-BEFORE UPDATE OF id, currency, payload, created_at ON plans
+BEFORE UPDATE OF id, currency, payload, content_hash, created_at ON plans
 BEGIN SELECT RAISE(ABORT, 'plan contents are immutable'); END;
 
 CREATE TRIGGER IF NOT EXISTS plans_no_delete
@@ -71,6 +82,17 @@ BEGIN SELECT RAISE(ABORT, 'transfer amounts and parties are immutable'); END;
 CREATE TRIGGER IF NOT EXISTS transfers_no_delete
 BEFORE DELETE ON transfers
 BEGIN SELECT RAISE(ABORT, 'transfers cannot be deleted'); END;
+
+-- A journaled signature is never overwritten or cleared: an unknown broadcast
+-- must be reconciled against the chain, not re-signed.
+CREATE TRIGGER IF NOT EXISTS transfers_signature_write_once
+BEFORE UPDATE OF signature ON transfers
+WHEN OLD.signature IS NOT NULL AND (NEW.signature IS NULL OR NEW.signature <> OLD.signature)
+BEGIN SELECT RAISE(ABORT, 'transfer signature is write-once'); END;
+
+CREATE TRIGGER IF NOT EXISTS approvals_immutable
+BEFORE UPDATE ON approvals
+BEGIN SELECT RAISE(ABORT, 'approvals are immutable'); END;
 """
 
 
@@ -87,7 +109,21 @@ def connection():
     finally:
         db.close()
 
+# Columns added after #12 shipped; added in place for existing local databases.
+_ADDED_COLUMNS = {
+    "plans": {"content_hash": "TEXT", "error": "TEXT"},
+    "transfers": {"last_valid_block_height": "INTEGER", "error": "TEXT"},
+    "approvals": {"plan_hash": "TEXT"},
+}
+
+
 def initialise():
     with connection() as db:
         db.execute("PRAGMA journal_mode=WAL").fetchone()
+        for table, columns in _ADDED_COLUMNS.items():
+            existing = {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}
+            if existing:
+                for name, kind in columns.items():
+                    if name not in existing:
+                        db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
         db.executescript(SCHEMA)
